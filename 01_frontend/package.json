@@ -39,7 +39,7 @@
     "@angular/cli": "^21.1.4",
     "@angular/compiler-cli": "^22.0.0",
     "@angular/platform-browser-dynamic": "^22.0.0",
-    "@happy-dom/global-registrator": "^20.8.4",
+    "@happy-dom/global-registrator": "^21.0.0",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^20.17.19",
     "jsdom": "^27.1.0",
