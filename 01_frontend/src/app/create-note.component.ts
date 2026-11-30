@@ -68,6 +68,7 @@ function passwordMinLength(control: AbstractControl): ValidationErrors | null {
                     placeholder="Password"
                     class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500 outline-none"
                   />
+                  <p class="text-xs text-gray-500 mt-1">At least {{ minPasswordLength }} characters</p>
                 </div>
                 <div>
                   <label class="block text-gray-400 text-sm font-bold mb-2">Expiration time</label>
@@ -137,6 +138,8 @@ export class CreateNoteComponent implements OnInit {
 	private cdr = inject(ChangeDetectorRef);
 	private destroyRef = inject(DestroyRef);
 	private fb = inject(FormBuilder);
+
+	protected readonly minPasswordLength = VALIDATION.MIN_PASSWORD_LENGTH;
 
 	noteForm!: FormGroup;
 	isSubmitting = false;

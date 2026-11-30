@@ -178,12 +178,6 @@ export class ViewNoteComponent implements OnInit {
 			return;
 		}
 
-		if (trimmedPassword.length < 4) {
-			this.errorMessage = "Password must be at least 4 characters.";
-			this.safeMarkForCheck();
-			return;
-		}
-
 		this.isDecrypting = true;
 		this.safeMarkForCheck();
 
