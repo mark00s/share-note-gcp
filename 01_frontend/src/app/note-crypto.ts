@@ -16,6 +16,14 @@ export class DecryptionError extends Error {
 	override name = "DecryptionError";
 }
 
+/**
+ * Leading and trailing whitespace is never part of the password, so that e.g.
+ * a space picked up while copying it does not make the note unreadable.
+ */
+export function normalizePassword(password: string): string {
+	return password.trim();
+}
+
 export async function encryptNote(
 	content: string,
 	password: string,
@@ -74,7 +82,7 @@ async function deriveKey(
 ): Promise<CryptoKey> {
 	const passwordKey = await crypto.subtle.importKey(
 		"raw",
-		new TextEncoder().encode(password),
+		new TextEncoder().encode(normalizePassword(password)),
 		"PBKDF2",
 		false,
 		["deriveKey"],

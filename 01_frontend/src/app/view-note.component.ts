@@ -16,7 +16,7 @@ import { ApiService } from "./api.service";
 import { AuthService } from "./auth.service";
 import { ApiKeyInputComponent } from "./components/api-key-input/api-key-input.component";
 import { HTTP_CONFIG } from "./constants";
-import { DecryptionError, decryptNote } from "./note-crypto";
+import { DecryptionError, decryptNote, normalizePassword } from "./note-crypto";
 
 @Component({
 	selector: "app-view-note",
@@ -170,7 +170,7 @@ export class ViewNoteComponent implements OnInit {
 	async decryptNote(password: string): Promise<void> {
 		if (this.isDecrypting) return;
 
-		const trimmedPassword = password?.trim();
+		const trimmedPassword = normalizePassword(password);
 
 		if (!trimmedPassword || !this.encryptedContent) {
 			this.errorMessage = "Password is required.";

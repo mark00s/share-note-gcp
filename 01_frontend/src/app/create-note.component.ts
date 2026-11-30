@@ -9,9 +9,11 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
+	type AbstractControl,
 	FormBuilder,
 	type FormGroup,
 	ReactiveFormsModule,
+	type ValidationErrors,
 	Validators,
 } from "@angular/forms";
 import { of } from "rxjs";
@@ -20,7 +22,15 @@ import { ApiService, type NoteCreateRequest } from "./api.service";
 import { AuthService } from "./auth.service";
 import { ApiKeyInputComponent } from "./components/api-key-input/api-key-input.component";
 import { HTTP_CONFIG, VALIDATION } from "./constants";
-import { encryptNote } from "./note-crypto";
+import { encryptNote, normalizePassword } from "./note-crypto";
+
+// Counts only the characters that end up in the encryption key
+function passwordMinLength(control: AbstractControl): ValidationErrors | null {
+	const length = normalizePassword(control.value ?? "").length;
+	return length < VALIDATION.MIN_PASSWORD_LENGTH
+		? { passwordMinLength: true }
+		: null;
+}
 
 @Component({
 	selector: "app-create-note",
@@ -144,10 +154,7 @@ export class CreateNoteComponent implements OnInit {
 			],
 			password: [
 				"",
-				[
-					Validators.required,
-					Validators.minLength(VALIDATION.MIN_PASSWORD_LENGTH),
-				],
+				[Validators.required, passwordMinLength],
 			],
 			ttl_minutes: [VALIDATION.MAX_TTL_MINUTES, Validators.required],
 		});

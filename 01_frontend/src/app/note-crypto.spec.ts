@@ -15,6 +15,21 @@ describe("note-crypto", () => {
 		expect(await decryptNote(encrypted, password)).toBe(content);
 	});
 
+	it.each([
+		["when encrypting", `  ${password}\n`, password],
+		["when decrypting", password, `\t${password}  `],
+	])("should ignore whitespace around the password %s", async (_, a, b) => {
+		expect(await decryptNote(await encryptNote("secret", a), b)).toBe("secret");
+	});
+
+	it("should keep whitespace inside the password", async () => {
+		const encrypted = await encryptNote("secret", password);
+
+		await expect(
+			decryptNote(encrypted, password.replace(" ", "")),
+		).rejects.toBeInstanceOf(DecryptionError);
+	});
+
 	it("should produce a different ciphertext every time", async () => {
 		expect(await encryptNote("secret", password)).not.toBe(
 			await encryptNote("secret", password),
