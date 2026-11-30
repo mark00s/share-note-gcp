@@ -41,7 +41,7 @@
     "@angular/platform-browser-dynamic": "^22.0.0",
     "@happy-dom/global-registrator": "^20.8.4",
     "@tailwindcss/postcss": "^4.1.12",
-    "@types/node": "^20.17.19",
+    "@types/node": "^26.0.0",
     "jsdom": "^27.1.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.12",
