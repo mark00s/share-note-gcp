@@ -15,7 +15,7 @@ I would like to make it SSR.
 2. Serve it locally, and HF coding!
 
 ```bash
-bun run serve
+bun run start
 ```
 
 ### Production/Global
