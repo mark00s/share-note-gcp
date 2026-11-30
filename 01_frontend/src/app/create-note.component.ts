@@ -9,18 +9,28 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
+	type AbstractControl,
 	FormBuilder,
 	type FormGroup,
 	ReactiveFormsModule,
+	type ValidationErrors,
 	Validators,
 } from "@angular/forms";
-import * as CryptoJS from "crypto-js";
 import { of } from "rxjs";
 import { catchError, finalize, retry, timeout } from "rxjs/operators";
 import { ApiService, type NoteCreateRequest } from "./api.service";
 import { AuthService } from "./auth.service";
 import { ApiKeyInputComponent } from "./components/api-key-input/api-key-input.component";
 import { HTTP_CONFIG, VALIDATION } from "./constants";
+import { encryptNote, normalizePassword } from "./note-crypto";
+
+// Counts only the characters that end up in the encryption key
+function passwordMinLength(control: AbstractControl): ValidationErrors | null {
+	const length = normalizePassword(control.value ?? "").length;
+	return length < VALIDATION.MIN_PASSWORD_LENGTH
+		? { passwordMinLength: true }
+		: null;
+}
 
 @Component({
 	selector: "app-create-note",
@@ -58,6 +68,7 @@ import { HTTP_CONFIG, VALIDATION } from "./constants";
                     placeholder="Password"
                     class="w-full p-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500 outline-none"
                   />
+                  <p class="text-xs text-gray-500 mt-1">At least {{ minPasswordLength }} characters</p>
                 </div>
                 <div>
                   <label class="block text-gray-400 text-sm font-bold mb-2">Expiration time</label>
@@ -128,6 +139,8 @@ export class CreateNoteComponent implements OnInit {
 	private destroyRef = inject(DestroyRef);
 	private fb = inject(FormBuilder);
 
+	protected readonly minPasswordLength = VALIDATION.MIN_PASSWORD_LENGTH;
+
 	noteForm!: FormGroup;
 	isSubmitting = false;
 	generatedLink: string | null = null;
@@ -144,30 +157,38 @@ export class CreateNoteComponent implements OnInit {
 			],
 			password: [
 				"",
-				[
-					Validators.required,
-					Validators.minLength(VALIDATION.MIN_PASSWORD_LENGTH),
-				],
+				[Validators.required, passwordMinLength],
 			],
 			ttl_minutes: [VALIDATION.MAX_TTL_MINUTES, Validators.required],
 		});
 	}
 
-	onSubmit(): void {
-		if (this.noteForm.invalid) return;
+	async onSubmit(): Promise<void> {
+		if (this.noteForm.invalid || this.isSubmitting) return;
 
 		this.isSubmitting = true;
 		this.errorMessage = null;
 
+		const { content, password, ttl_minutes } = this.noteForm.value;
+
 		// Encrypting message
-		const encryptedContent = CryptoJS.AES.encrypt(
-			this.noteForm.value.content,
-			this.noteForm.value.password,
-		).toString();
+		let encryptedContent: string;
+		try {
+			encryptedContent = await encryptNote(content, password);
+		} catch (err) {
+			console.error("Failed to encrypt note:", err);
+			this.errorMessage = "Failed to encrypt the note.";
+			this.isSubmitting = false;
+			this.safeMarkForCheck();
+			return;
+		}
+
+		// User left the page while the note was being encrypted
+		if (this.destroyRef.destroyed) return;
 
 		const payload: NoteCreateRequest = {
 			content: encryptedContent,
-			ttl_seconds: this.noteForm.value.ttl_minutes * 60,
+			ttl_seconds: ttl_minutes * 60,
 		};
 
 		this.apiService

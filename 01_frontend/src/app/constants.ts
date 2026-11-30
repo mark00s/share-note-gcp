@@ -7,7 +7,7 @@ export const HTTP_CONFIG = {
 export const VALIDATION = {
   MAX_TTL_MINUTES: 15,
   MIN_CONTENT_LENGTH: 1,
-  MIN_PASSWORD_LENGTH: 4,
+  MIN_PASSWORD_LENGTH: 12,
 } as const;
 
 export const HTTP_STORAGE = {
