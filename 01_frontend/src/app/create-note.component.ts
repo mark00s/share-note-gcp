@@ -14,13 +14,13 @@ import {
 	ReactiveFormsModule,
 	Validators,
 } from "@angular/forms";
-import * as CryptoJS from "crypto-js";
 import { of } from "rxjs";
 import { catchError, finalize, retry, timeout } from "rxjs/operators";
 import { ApiService, type NoteCreateRequest } from "./api.service";
 import { AuthService } from "./auth.service";
 import { ApiKeyInputComponent } from "./components/api-key-input/api-key-input.component";
 import { HTTP_CONFIG, VALIDATION } from "./constants";
+import { encryptNote } from "./note-crypto";
 
 @Component({
 	selector: "app-create-note",
@@ -153,21 +153,32 @@ export class CreateNoteComponent implements OnInit {
 		});
 	}
 
-	onSubmit(): void {
-		if (this.noteForm.invalid) return;
+	async onSubmit(): Promise<void> {
+		if (this.noteForm.invalid || this.isSubmitting) return;
 
 		this.isSubmitting = true;
 		this.errorMessage = null;
 
+		const { content, password, ttl_minutes } = this.noteForm.value;
+
 		// Encrypting message
-		const encryptedContent = CryptoJS.AES.encrypt(
-			this.noteForm.value.content,
-			this.noteForm.value.password,
-		).toString();
+		let encryptedContent: string;
+		try {
+			encryptedContent = await encryptNote(content, password);
+		} catch (err) {
+			console.error("Failed to encrypt note:", err);
+			this.errorMessage = "Failed to encrypt the note.";
+			this.isSubmitting = false;
+			this.safeMarkForCheck();
+			return;
+		}
+
+		// User left the page while the note was being encrypted
+		if (this.destroyRef.destroyed) return;
 
 		const payload: NoteCreateRequest = {
 			content: encryptedContent,
-			ttl_seconds: this.noteForm.value.ttl_minutes * 60,
+			ttl_seconds: ttl_minutes * 60,
 		};
 
 		this.apiService

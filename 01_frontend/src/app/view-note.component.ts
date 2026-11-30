@@ -10,13 +10,13 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute } from "@angular/router";
-import * as CryptoJS from "crypto-js";
 import { of } from "rxjs";
 import { catchError, finalize, retry, timeout } from "rxjs/operators";
 import { ApiService } from "./api.service";
 import { AuthService } from "./auth.service";
 import { ApiKeyInputComponent } from "./components/api-key-input/api-key-input.component";
 import { HTTP_CONFIG } from "./constants";
+import { DecryptionError, decryptNote } from "./note-crypto";
 
 @Component({
 	selector: "app-view-note",
@@ -59,9 +59,10 @@ import { HTTP_CONFIG } from "./constants";
                 />
                 <button
                   (click)="decryptNote(passwordInput.value)"
-                  class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors"
+                  [disabled]="isDecrypting"
+                  class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg transition-colors"
                 >
-                  Decrypt on your device
+                  {{ isDecrypting ? 'Decrypting...' : 'Decrypt on your device' }}
                 </button>
               </div>
             }
@@ -96,6 +97,7 @@ export class ViewNoteComponent implements OnInit {
 	decryptedContent: string | null = null;
 
 	isLoading = false;
+	isDecrypting = false;
 	errorMessage: string | null = null;
 
 	constructor() {
@@ -165,7 +167,9 @@ export class ViewNoteComponent implements OnInit {
 			});
 	}
 
-	decryptNote(password: string): void {
+	async decryptNote(password: string): Promise<void> {
+		if (this.isDecrypting) return;
+
 		const trimmedPassword = password?.trim();
 
 		if (!trimmedPassword || !this.encryptedContent) {
@@ -180,27 +184,24 @@ export class ViewNoteComponent implements OnInit {
 			return;
 		}
 
+		this.isDecrypting = true;
+		this.safeMarkForCheck();
+
 		try {
-			const bytes = CryptoJS.AES.decrypt(
+			this.decryptedContent = await decryptNote(
 				this.encryptedContent,
 				trimmedPassword,
 			);
-			const originalText = bytes.toString(CryptoJS.enc.Utf8);
-
-			if (!originalText || originalText.includes("\ufffd")) {
-				this.errorMessage =
-					"Failed to decrypt. Incorrect password or corrupted data.";
-				this.decryptedContent = null;
-			} else {
-				this.decryptedContent = originalText;
-				this.errorMessage = null;
-			}
-			this.safeMarkForCheck();
+			this.errorMessage = null;
 		} catch (e) {
 			console.error("Decryption error:", e);
 			this.errorMessage =
-				"An error occurred during decryption. Please try again.";
+				e instanceof DecryptionError
+					? "Failed to decrypt. Incorrect password or corrupted data."
+					: "An error occurred during decryption. Please try again.";
 			this.decryptedContent = null;
+		} finally {
+			this.isDecrypting = false;
 			this.safeMarkForCheck();
 		}
 	}
